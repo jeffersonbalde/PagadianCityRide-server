@@ -32,7 +32,7 @@
     <ul>
         <li>Be respectful in the trip and in the chat.</li>
         <li>Do not use the app to harass, threaten, scam or put anybody in danger, and do not send illegal or abusive content.</li>
-        <li>Do not misuse the emergency button. It texts your emergency contacts and is meant for real emergencies. In an emergency, also call 911.</li>
+        <li>Do not misuse the emergency button. It prepares a text to your emergency contacts, which you send from your own phone, and it is meant for real emergencies. In an emergency, also call 911.</li>
     </ul>
 
     <h2>Limits</h2>
