@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\DriverProfile;
+use App\Models\Ride;
 use App\Support\Distance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,8 +12,8 @@ use Illuminate\Http\Request;
 class NearbyDriverController extends Controller
 {
     /**
-     * The tricycles that are online, nearest to the passenger first. Only where
-     * they are is shown, never who they are.
+     * The tricycles that are online and free, nearest to the passenger first.
+     * Only where they are is shown, never who they are.
      */
     public function index(Request $request): JsonResponse
     {
@@ -25,6 +26,7 @@ class NearbyDriverController extends Controller
 
         $drivers = DriverProfile::query()
             ->availableNear((float) $validated['latitude'], (float) $validated['longitude'], $radius)
+            ->whereNotIn('user_id', Ride::query()->active()->whereNotNull('driver_id')->select('driver_id'))
             ->get(['id', 'latitude', 'longitude'])
             ->map(fn (DriverProfile $profile): array => [
                 'key' => $this->keyOf($profile),

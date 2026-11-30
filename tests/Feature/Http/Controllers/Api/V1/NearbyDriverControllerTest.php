@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\DriverProfile;
+use App\Models\Ride;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
@@ -99,6 +100,28 @@ it('leaves out drivers who are offline, stale or not approved', function () {
 
     $notApproved = onlineDriver();
     $notApproved->driverProfile->update(['status' => 'submitted']);
+
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson(nearbyUrl())->assertOk()->assertJsonPath('count', 1);
+});
+
+it('leaves out a driver who is on a ride', function (string $stage) {
+    $busy = onlineDriver(7.8240, 123.4402);
+    onlineDriver(7.8300, 123.4402);
+    Ride::factory()->{$stage}($busy)->create();
+
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson(nearbyUrl())
+        ->assertOk()
+        ->assertJsonPath('count', 1)
+        ->assertJsonPath('drivers.0.latitude', 7.83);
+})->with(['accepted', 'arrived', 'inProgress']);
+
+it('shows a driver again after the trip is done', function () {
+    $driver = onlineDriver();
+    Ride::factory()->completed($driver)->create();
 
     Sanctum::actingAs(User::factory()->create());
 
