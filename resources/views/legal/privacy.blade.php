@@ -12,7 +12,7 @@
     <h2>What we collect</h2>
     <table>
         <tr><th>Who</th><th>What</th></tr>
-        <tr><td>Everyone</td><td>Your email address (to sign in) and the code we email you, your mobile number (typed in so a driver and a passenger can call each other, and not checked at first), your name, the role you chose (passenger or driver), a token that lets us send notifications to your phone, and the code we text you to sign in.</td></tr>
+        <tr><td>Everyone</td><td>Your email address (to sign in) and the code we email you, your mobile number (typed in so a driver and a passenger can call each other, and not checked at first), your name, the role you chose (passenger or driver), and a token that lets us send notifications to your phone.</td></tr>
         <tr><td>Passengers</td><td>The pick-up point and the destination of each trip, the trip status and times, the note you write for the driver, your rating and review, chat messages and photos you send in a trip, reports you make, and the emergency contacts you add (name and mobile number).</td></tr>
         <tr><td>Drivers</td><td>Your photo, driver's license, tricycle plate papers and franchise (as photos), your tricycle and plate number, and your location while you are online.</td></tr>
     </table>
@@ -30,14 +30,14 @@
         <li>To sign you in and keep your account safe.</li>
         <li>To match a passenger with a driver, show the trip on the map and let them chat.</li>
         <li>To let admins check driver applications and look into reports.</li>
-        <li>To text your emergency contacts with your location when you press the emergency button.</li>
+        <li>To prepare a text with your location for your emergency contacts when you press the emergency button.</li>
         <li>To send you notifications about your trip.</li>
     </ul>
 
     <h2>Who sees it</h2>
     <ul>
         <li>The passenger and the driver of a trip see each other's name, the trip details and the trip chat. The phone number of one is shown to the other only as needed for the trip.</li>
-        <li>Your emergency contacts get a text only when you press the emergency button.</li>
+        <li>The emergency button opens the messaging app of your phone with a text to your emergency contacts that is already written, with a link to your location when the phone knows it. It is sent only when you tap Send there. It goes from your own number, your mobile network may charge you for it, and our server does not send it.</li>
         <li>Admins of {{ config('app.name') }} see account details, trips, driver applications, documents and reports so they can approve drivers, handle problems and keep the service safe. They read the chat of a trip only when that trip was reported. They can block or delete an account that breaks the terms.</li>
         <li>Nobody else sees your driver documents.</li>
     </ul>
@@ -47,7 +47,6 @@
     <ul>
         <li><strong>DigitalOcean</strong> hosts our server, database and private file storage (in Singapore).</li>
         <li><strong>Google (Gmail)</strong> sends the emails: the sign-in code and the answer to a driver application. It receives the email address and the message.</li>
-        <li><strong>Semaphore</strong> sends the text messages: the emergency alerts to your emergency contacts, and later also the proof of your mobile number. It receives the mobile number and the text.</li>
         <li><strong>Expo</strong> delivers push notifications to your phone.</li>
         <li><strong>Google Maps</strong> draws the map on Android phones.</li>
         <li><strong>A road routing service based on OpenStreetMap data</strong> receives the pick-up and destination points to draw the road route.</li>
