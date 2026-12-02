@@ -80,8 +80,12 @@ class ChatController extends Controller
                     'body' => $message->body,
                     'has_photo' => $message->image_path !== null,
                     'mine' => $message->sender_id === $user->id,
+                    // The other person read it: "Seen", as in Messenger.
+                    'read' => $message->sender_id === $user->id && $message->read_at !== null,
                     'created_at' => $message->created_at->toIso8601String(),
                 ],
+                // When the other person last used the app: "Active now", "Active 5 minutes ago".
+                'other_last_seen_at' => ($asPassenger ? $ride->driver : $ride->passenger)?->last_seen_at?->toIso8601String(),
                 'active_at' => ($message?->created_at ?? $ride->accepted_at ?? $ride->created_at)->toIso8601String(),
             ];
         })->sortByDesc('active_at')->take(self::LIMIT)->values();

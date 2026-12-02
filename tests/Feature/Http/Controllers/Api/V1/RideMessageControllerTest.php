@@ -2,6 +2,7 @@
 
 use App\AlertType;
 use App\Events\RideMessageSent;
+use App\Events\RideMessagesRead;
 use App\Models\Ride;
 use App\Models\RideMessage;
 use App\Models\User;
@@ -219,6 +220,24 @@ describe('index', function () {
 
         expect($theirs->refresh()->read_at)->not->toBeNull();
         expect($mine->refresh()->read_at)->toBeNull();
+    });
+
+    it('tells the writer live that the messages were read, and only when there was something to read', function () {
+        Event::fake([RideMessagesRead::class]);
+
+        $ride = Ride::factory()->accepted()->create();
+        RideMessage::factory()->create(['ride_id' => $ride->id, 'sender_id' => $ride->driver_id]);
+
+        Sanctum::actingAs($ride->passenger);
+
+        $this->getJson(route('api.v1.rides.messages.index', $ride))->assertOk();
+
+        Event::assertDispatchedTimes(RideMessagesRead::class, 1);
+        Event::assertDispatched(RideMessagesRead::class, fn (RideMessagesRead $event) => $event->writerId === $ride->driver_id && $event->rideId === $ride->id);
+
+        $this->getJson(route('api.v1.rides.messages.index', $ride))->assertOk();
+
+        Event::assertDispatchedTimes(RideMessagesRead::class, 1);
     });
 
     it('is only for the two people of the ride', function () {

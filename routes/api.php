@@ -37,7 +37,9 @@ use App\Http\Controllers\Api\V1\EmergencyContactController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NearbyDriverController;
 use App\Http\Controllers\Api\V1\PlaceController;
+use App\Http\Controllers\Api\V1\PresenceController;
 use App\Http\Controllers\Api\V1\RideCancellationController;
+use App\Http\Controllers\Api\V1\RideChatStatusController;
 use App\Http\Controllers\Api\V1\RideController;
 use App\Http\Controllers\Api\V1\RideDriverController;
 use App\Http\Controllers\Api\V1\RideMessageController;
@@ -121,6 +123,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::delete('devices', [DeviceController::class, 'destroy'])->name('devices.destroy');
 
         Route::get('chats', [ChatController::class, 'index'])->name('chats.index');
+        Route::post('presence', [PresenceController::class, 'store'])->name('presence.store');
 
         Route::get('rides', [RideController::class, 'index'])->name('rides.index');
         Route::get('rides/current', [CurrentRideController::class, 'show'])->name('rides.current.show');
@@ -129,6 +132,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('rides/{ride}/report', [RideReportController::class, 'store'])->whereNumber('ride')->name('rides.report.store');
         Route::post('rides/{ride}/start', [RideStartController::class, 'store'])->whereNumber('ride')->name('rides.start.store');
         Route::get('rides/{ride}/messages', [RideMessageController::class, 'index'])->whereNumber('ride')->name('rides.messages.index');
+        Route::get('rides/{ride}/chat-status', [RideChatStatusController::class, 'show'])->whereNumber('ride')->name('rides.chat-status.show');
         Route::post('rides/{ride}/messages', [RideMessageController::class, 'store'])->middleware('throttle:30,1')->whereNumber('ride')->name('rides.messages.store');
     });
 

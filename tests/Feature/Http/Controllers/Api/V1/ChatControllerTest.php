@@ -48,6 +48,32 @@ it('lists the chats of the driver with the passenger and the pickup', function (
         ->assertJsonPath('0.last_message.mine', true);
 });
 
+it('says when the other person last used the app and whether they read the last message', function () {
+    $ride = Ride::factory()->accepted()->create();
+    $ride->driver->forceFill(['last_seen_at' => now()->subMinutes(5)])->save();
+    $mine = RideMessage::factory()->create(['ride_id' => $ride->id, 'sender_id' => $ride->passenger_id]);
+
+    Sanctum::actingAs($ride->passenger);
+
+    $this->getJson(route('api.v1.chats.index'))
+        ->assertOk()
+        ->assertJsonPath('0.other_last_seen_at', $ride->driver->refresh()->last_seen_at->toIso8601String())
+        ->assertJsonPath('0.last_message.read', false);
+
+    $mine->update(['read_at' => now()]);
+
+    $this->getJson(route('api.v1.chats.index'))->assertOk()->assertJsonPath('0.last_message.read', true);
+});
+
+it('never calls what the other person wrote read for the reader', function () {
+    $ride = Ride::factory()->accepted()->create();
+    RideMessage::factory()->read()->create(['ride_id' => $ride->id, 'sender_id' => $ride->driver_id]);
+
+    Sanctum::actingAs($ride->passenger);
+
+    $this->getJson(route('api.v1.chats.index'))->assertOk()->assertJsonPath('0.last_message.read', false);
+});
+
 it('says that the last message is a photo', function () {
     $ride = Ride::factory()->accepted()->create();
     RideMessage::factory()->create(['ride_id' => $ride->id, 'sender_id' => $ride->driver_id, 'body' => null, 'image_path' => 'ride-message-photos/1/a.jpg']);

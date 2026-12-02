@@ -149,6 +149,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'blocked_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
         ];

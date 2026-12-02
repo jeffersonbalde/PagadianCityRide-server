@@ -22,6 +22,7 @@
     <ul>
         <li>A passenger's location is used only while the app is open, to set the pick-up point and to find nearby drivers.</li>
         <li>A driver's location is shared with passengers only while the driver is online or on a trip.</li>
+        <li>The person you share a ride with can see in the chat whether you are active in the app and when you were last active, and whether you have seen their messages.</li>
         <li>The app does not track you in the background.</li>
     </ul>
 

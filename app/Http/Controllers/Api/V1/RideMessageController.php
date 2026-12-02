@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Ride\SendRideMessage;
+use App\Events\RideMessagesRead;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreRideMessageRequest;
 use App\Http\Resources\Api\V1\RideMessageResource;
@@ -20,7 +21,7 @@ class RideMessageController extends Controller
     /**
      * The last messages of the chat of the two people of the ride, oldest first, also those of their other rides,
      * see `Ride::conversation()`. With `after`, only the messages after that one. What the other person wrote counts
-     * as read once it is fetched here.
+     * as read once it is fetched here, and the writer hears about it live, so "Seen" shows under their message.
      */
     public function index(Request $request, Ride $ride): AnonymousResourceCollection
     {
@@ -32,10 +33,16 @@ class RideMessageController extends Controller
             ? $ride->conversation()->where('id', '>', $after)->orderBy('id')->limit(100)->get()
             : $ride->conversation()->latest('id')->limit(100)->get()->reverse()->values();
 
-        $ride->conversation()
+        $writerId = $ride->passenger_id === $request->user()->id ? $ride->driver_id : $ride->passenger_id;
+
+        $read = $ride->conversation()
             ->where('sender_id', '!=', $request->user()->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+
+        if ($read > 0) {
+            RideMessagesRead::dispatch($ride->id, $writerId);
+        }
 
         return RideMessageResource::collection($messages);
     }
