@@ -38,6 +38,7 @@
     <h2>Who sees it</h2>
     <ul>
         <li>The passenger and the driver of a trip see each other's name, the trip details and the trip chat. The phone number of one is shown to the other only as needed for the trip.</li>
+        <li>A passenger who is booking a ride sees the approved drivers who are online and free, so that they can choose one: name, photo, tricycle, plate and franchise number, rating, number of trips, which documents were verified, reviews, and where the tricycle is. The phone number, the license and the papers of a driver are not shown there. A review shows only the first name of the passenger who wrote it.</li>
         <li>The emergency button opens the messaging app of your phone with a text to your emergency contacts that is already written, with a link to your location when the phone knows it. It is sent only when you tap Send there. It goes from your own number, your mobile network may charge you for it, and our server does not send it.</li>
         <li>Admins of {{ config('app.name') }} see account details, trips, driver applications, documents and reports so they can approve drivers, handle problems and keep the service safe. They read the chat of a trip only when that trip was reported. They can block or delete an account that breaks the terms.</li>
         <li>Nobody else sees your driver documents.</li>

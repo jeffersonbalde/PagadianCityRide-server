@@ -23,8 +23,13 @@ class WaitingRideResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $choseThisDriver = $this->isHeldFor($request->user());
+
         return [
             'id' => $this->id,
+            // The passenger chose this driver, who has until `answer_by` before every driver sees the request.
+            'chose_you' => $choseThisDriver,
+            'answer_by' => $choseThisDriver ? $this->requested_driver_until->toIso8601String() : null,
             'passenger_name' => $this->passenger->name,
             'passengers_count' => $this->passengers_count,
             'pickup' => [

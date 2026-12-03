@@ -112,3 +112,13 @@ it('returns 403 for a passenger and 401 without a token', function () {
 
     $this->putJson(route('api.v1.driver.availability.update'), ['is_online' => false])->assertForbidden();
 });
+
+it('opens the requests held for a driver who goes offline', function () {
+    $driver = onlineDriver();
+    $ride = Ride::factory()->heldFor($driver)->create();
+
+    Sanctum::actingAs($driver);
+    $this->putJson(route('api.v1.driver.availability.update'), ['is_online' => false])->assertOk();
+
+    expect($ride->refresh()->requested_driver_until)->toBeNull();
+});

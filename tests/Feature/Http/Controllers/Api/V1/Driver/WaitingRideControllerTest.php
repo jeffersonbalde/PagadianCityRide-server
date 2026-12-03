@@ -160,3 +160,33 @@ it('returns 403 for a passenger and 401 without a token', function () {
 
     $this->getJson(route('api.v1.driver.waiting-rides.index'))->assertForbidden();
 });
+
+it('lists a passenger who chose this driver first, and hides one who chose another driver', function () {
+    $driver = onlineDriver(7.8231, 123.4402);
+    $near = Ride::factory()->pickupAt(7.8232, 123.4402)->create();
+    $chosen = Ride::factory()->pickupAt(7.8400, 123.4402)->heldFor($driver)->create();
+    Ride::factory()->heldFor(onlineDriver())->create();
+
+    Sanctum::actingAs($driver);
+
+    $this->getJson(route('api.v1.driver.waiting-rides.index'))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $chosen->id)
+        ->assertJsonPath('0.chose_you', true)
+        ->assertJsonPath('0.answer_by', $chosen->requested_driver_until->toIso8601String())
+        ->assertJsonPath('1.id', $near->id)
+        ->assertJsonPath('1.chose_you', false)
+        ->assertJsonPath('1.answer_by', null);
+});
+
+it('shows a held request to every driver once the time to answer is over', function () {
+    Ride::factory()->heldFor(onlineDriver())->create();
+    $other = onlineDriver();
+
+    $this->travel(91)->seconds();
+    $other->driverProfile->update(['located_at' => now()]);
+    Sanctum::actingAs($other);
+
+    $this->getJson(route('api.v1.driver.waiting-rides.index'))->assertOk()->assertJsonCount(1)->assertJsonPath('0.chose_you', false);
+});

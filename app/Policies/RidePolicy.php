@@ -121,6 +121,30 @@ class RidePolicy
     }
 
     /**
+     * Only the passenger stops waiting for the chosen driver and asks every driver.
+     */
+    public function open(User $user, Ride $ride): Response
+    {
+        if ($ride->passenger_id !== $user->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $ride->status === RideStatus::Requested && $ride->requested_driver_until !== null
+            ? Response::allow()
+            : Response::deny('Every driver can already see your request.');
+    }
+
+    /**
+     * Only the chosen driver says no to a request, while it is held for them. For anyone else there is nothing there.
+     */
+    public function refuse(User $user, Ride $ride): Response
+    {
+        return $ride->requested_driver_id === $user->id && $ride->status === RideStatus::Requested && $ride->requested_driver_until !== null
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
      * Either person reads the chat of the ride, once there is another person.
      */
     public function readMessages(User $user, Ride $ride): Response

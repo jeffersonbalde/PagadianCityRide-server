@@ -25,6 +25,8 @@ class Ride extends Model
      */
     protected $fillable = [
         'driver_id',
+        'requested_driver_id',
+        'requested_driver_until',
         'status',
         'pickup_latitude',
         'pickup_longitude',
@@ -64,6 +66,7 @@ class Ride extends Model
             'distance_meters' => 'integer',
             'duration_seconds' => 'integer',
             'rating' => 'integer',
+            'requested_driver_until' => 'datetime',
             'accepted_at' => 'datetime',
             'arrived_at' => 'datetime',
             'started_at' => 'datetime',
@@ -87,6 +90,41 @@ class Ride extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'driver_id');
+    }
+
+    /**
+     * The driver the passenger chose, whether or not that driver took the request.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function requestedDriver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_driver_id');
+    }
+
+    /**
+     * The request is held for the driver the passenger chose: no other driver sees it yet.
+     */
+    public function isHeld(): bool
+    {
+        return $this->status === RideStatus::Requested && $this->requested_driver_until?->isFuture() === true;
+    }
+
+    public function isHeldFor(User $driver): bool
+    {
+        return $this->isHeld() && $this->requested_driver_id === $driver->id;
+    }
+
+    /**
+     * Requests this driver may see: the ones for every driver, and the ones held for this driver.
+     *
+     * @param  Builder<Ride>  $query
+     */
+    public function scopeOpenTo(Builder $query, User $driver): void
+    {
+        $query->where(fn (Builder $query) => $query->whereNull('requested_driver_until')
+            ->orWhere('requested_driver_until', '<=', now())
+            ->orWhere('requested_driver_id', $driver->id));
     }
 
     /**

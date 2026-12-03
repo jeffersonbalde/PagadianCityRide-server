@@ -37,8 +37,12 @@ class RideStatusChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
      */
     public function broadcastOn(): array
     {
-        return collect([$this->ride->passenger_id, $this->ride->driver_id])
+        // A driver the passenger chose hears of the request while it is held for them.
+        $chosenId = $this->ride->requested_driver_until === null ? null : $this->ride->requested_driver_id;
+
+        return collect([$this->ride->passenger_id, $this->ride->driver_id, $chosenId])
             ->filter()
+            ->unique()
             ->map(fn (int $id): PrivateChannel => new PrivateChannel('App.Models.User.'.$id))
             ->values()
             ->all();

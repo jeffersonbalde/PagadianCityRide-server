@@ -22,6 +22,8 @@ enum AlertType: string
     case DriverRejected = 'driver.rejected';
     case ReportHandled = 'report.handled';
     case NewMessage = 'ride.message';
+    case RideChosen = 'ride.chosen';
+    case ChosenDriverPassed = 'ride.chosen-passed';
 
     public function title(): string
     {
@@ -37,6 +39,8 @@ enum AlertType: string
             self::DriverRejected => 'Your application needs changes',
             self::ReportHandled => 'We looked at your report',
             self::NewMessage => 'New message',
+            self::RideChosen => 'A passenger chose you',
+            self::ChosenDriverPassed => 'Your chosen driver cannot come',
         };
     }
 
@@ -54,6 +58,8 @@ enum AlertType: string
             self::DriverRejected => 'Open the app to see what to fix.',
             self::ReportHandled => 'Thank you for telling us. Our team has reviewed it.',
             self::NewMessage => 'You have a new message.',
+            self::RideChosen => 'Pickup at '.($ride?->pickup_label ?? 'a point near you').'. Answer now, before other drivers see it.',
+            self::ChosenDriverPassed => ($ride?->requestedDriver?->name ?? 'The driver').' did not take your request. We are asking all drivers now.',
         };
 
         // A person who cancels can tell why, and the other one reads it in the alert.
@@ -64,10 +70,11 @@ enum AlertType: string
 
     /**
      * Whether the alert stays in the alert list. A passing "someone is
-     * waiting" or "new chat message" is only worth a sound and a banner.
+     * waiting", "someone chose you" or "new chat message" is only worth a
+     * sound and a banner.
      */
     public function isStored(): bool
     {
-        return ! in_array($this, [self::NewRideNearby, self::NewMessage], true);
+        return ! in_array($this, [self::NewRideNearby, self::NewMessage, self::RideChosen], true);
     }
 }

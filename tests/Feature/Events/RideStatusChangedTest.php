@@ -117,3 +117,16 @@ it('goes to the queue so a slow socket server never slows the ride down', functi
     Queue::assertPushed(BroadcastEvent::class, fn (BroadcastEvent $job) => $job->event instanceof RideStatusChanged);
     Queue::assertPushed(CallQueuedListener::class, fn ($job) => $job->class === SendRideAlerts::class);
 });
+
+it('is also announced to the driver a request is held for, and to nobody else once it is open', function () {
+    $driver = onlineDriver();
+    $ride = Ride::factory()->heldFor($driver)->create();
+
+    $channels = fn (): array => array_map(fn (PrivateChannel $channel): string => $channel->name, (new RideStatusChanged($ride))->broadcastOn());
+
+    expect($channels())->toBe(['private-App.Models.User.'.$ride->passenger_id, 'private-App.Models.User.'.$driver->id]);
+
+    $ride->update(['requested_driver_until' => null]);
+
+    expect($channels())->toBe(['private-App.Models.User.'.$ride->passenger_id]);
+});

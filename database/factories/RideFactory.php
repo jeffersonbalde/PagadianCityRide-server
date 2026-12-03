@@ -49,6 +49,17 @@ class RideFactory extends Factory
     }
 
     /**
+     * Indicate that the passenger chose the driver and the request is still held for them.
+     */
+    public function heldFor(User $driver): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'requested_driver_id' => $driver->id,
+            'requested_driver_until' => now()->addSeconds(90),
+        ]);
+    }
+
+    /**
      * Indicate that a driver picked the request up.
      */
     public function accepted(?User $driver = null): static

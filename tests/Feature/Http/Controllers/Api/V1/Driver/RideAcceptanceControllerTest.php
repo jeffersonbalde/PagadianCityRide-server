@@ -136,3 +136,30 @@ it('returns 403 for a passenger and 401 without a token', function () {
 
     $this->postJson(route('api.v1.driver.rides.acceptance.store', $ride))->assertForbidden();
 });
+
+it('keeps a held request for the chosen driver alone', function () {
+    $chosen = onlineDriver();
+    $ride = Ride::factory()->heldFor($chosen)->create();
+
+    Sanctum::actingAs(onlineDriver());
+    $this->postJson(route('api.v1.driver.rides.acceptance.store', $ride))->assertConflict();
+
+    Sanctum::actingAs($chosen);
+    $this->postJson(route('api.v1.driver.rides.acceptance.store', $ride))->assertCreated();
+
+    expect($ride->refresh()->driver_id)->toBe($chosen->id)
+        ->and($ride->requested_driver_id)->toBeNull()
+        ->and($ride->requested_driver_until)->toBeNull();
+});
+
+it('opens the other requests held for a driver who takes one', function () {
+    $driver = onlineDriver();
+    $taken = Ride::factory()->heldFor($driver)->create();
+    $left = Ride::factory()->heldFor($driver)->create();
+
+    Sanctum::actingAs($driver);
+    $this->postJson(route('api.v1.driver.rides.acceptance.store', $taken))->assertCreated();
+
+    expect($left->refresh()->requested_driver_until)->toBeNull()
+        ->and($left->requested_driver_id)->toBe($driver->id);
+});

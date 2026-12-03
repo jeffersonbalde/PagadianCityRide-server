@@ -34,6 +34,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chosen drivers
+    |--------------------------------------------------------------------------
+    |
+    | A passenger can choose a driver. The request is then held for that driver
+    | alone for this many seconds, and after that every driver sees it.
+    |
+    */
+
+    'chosen_driver_answer_seconds' => (int) env('RIDES_CHOSEN_DRIVER_SECONDS', 90),
+
+    /*
+    |--------------------------------------------------------------------------
     | Alerts
     |--------------------------------------------------------------------------
     |

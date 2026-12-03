@@ -71,6 +71,29 @@ class RideResource extends JsonResource
             'driver' => $this->when($viewerIsPassenger && $this->driver_id !== null, fn (): array => $this->driverBlock()),
             // While the request waits again because a driver gave it up, the passenger is told why on the home page.
             'driver_cancellation' => $this->when($viewerIsPassenger && $this->status === RideStatus::Requested, fn (): ?array => $this->lastDriverCancellation()),
+            // The driver the passenger chose, while the request waits: still being asked, or passed on to every driver.
+            'chosen_driver' => $this->when($viewerIsPassenger && $this->status === RideStatus::Requested, fn (): ?array => $this->chosenDriverBlock()),
+        ];
+    }
+
+    /**
+     * Who the passenger chose, without the phone number: the two share no ride yet.
+     *
+     * @return array{name: ?string, photo_url: ?string, waiting: bool, answer_by: ?string}|null
+     */
+    private function chosenDriverBlock(): ?array
+    {
+        if ($this->requested_driver_id === null) {
+            return null;
+        }
+
+        $driver = $this->requestedDriver()->with('driverProfile.documents')->first();
+
+        return [
+            'name' => $driver?->name,
+            'photo_url' => $driver?->driverProfile?->publicPhotoUrl(),
+            'waiting' => $this->isHeld(),
+            'answer_by' => $this->isHeld() ? $this->requested_driver_until->toIso8601String() : null,
         ];
     }
 

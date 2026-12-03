@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\DocumentStatus;
 use App\DocumentType;
-use App\DriverStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Ride;
 use App\Models\User;
-use App\RideStatus;
+use App\Support\DriverFacts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RideDriverController extends Controller
@@ -38,45 +35,15 @@ class RideDriverController extends Controller
     {
         Gate::authorize('viewDriver', $ride);
 
-        $driver = User::query()
-            ->with(['driverProfile.documents'])
-            ->withAvg('ridesAsDriver as rating_average', 'rating')
-            ->withCount(['ridesAsDriver as completed_trips_count' => fn ($rides) => $rides->where('status', RideStatus::Completed)])
-            ->findOrFail($ride->driver_id);
-
-        $profile = $driver->driverProfile;
-
-        $reviews = $driver->ridesAsDriver()
-            ->with('passenger')
-            ->whereNotNull('rating')
-            ->whereNotNull('review')
-            ->latest('completed_at')
-            ->limit(10)
-            ->get();
+        $driver = DriverFacts::load(User::query())->findOrFail($ride->driver_id);
 
         return response()->json([
-            'name' => $driver->name,
+            ...DriverFacts::profile($driver),
             'phone' => $driver->phone,
-            'trips_together' => Ride::query()->where('passenger_id', $ride->passenger_id)->where('driver_id', $driver->id)->where('status', RideStatus::Completed)->count(),
-            'photo_url' => $profile?->documents->contains('type', DocumentType::Photo)
+            'trips_together' => DriverFacts::tripsTogether($ride->passenger_id, $driver->id),
+            'photo_url' => $driver->driverProfile?->documents->contains('type', DocumentType::Photo)
                 ? $ride->setRelation('driver', $driver)->driverPhotoUrl()
                 : null,
-            'tricycle_number' => $profile?->tricycle_number,
-            'plate_number' => $profile?->plate_number,
-            'franchise_number' => $profile?->franchise_number,
-            'rating_average' => $driver->rating_average === null ? null : round((float) $driver->rating_average, 1),
-            'completed_trips_count' => (int) $driver->completed_trips_count,
-            'verified' => $profile?->status === DriverStatus::Approved,
-            'documents' => collect(DocumentType::cases())->map(fn (DocumentType $type): array => [
-                'type' => $type->value,
-                'verified' => $profile?->documents->firstWhere('type', $type)?->status === DocumentStatus::Verified,
-            ])->all(),
-            'reviews' => $reviews->map(fn (Ride $review): array => [
-                'rating' => $review->rating,
-                'review' => $review->review,
-                'reviewer' => Str::of($review->passenger->name ?? '')->before(' ')->toString(),
-                'completed_at' => $review->completed_at?->toIso8601String(),
-            ])->all(),
         ]);
     }
 }

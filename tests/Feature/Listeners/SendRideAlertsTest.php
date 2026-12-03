@@ -247,3 +247,50 @@ describe('an expired request', function () {
         Notification::assertNothingSent();
     });
 });
+
+describe('a request for a chosen driver', function () {
+    it('tells only the chosen driver', function () {
+        $chosen = onlineDriver(7.8300, 123.4402);
+        $nearer = onlineDriver(7.8232, 123.4402);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson(route('api.v1.rides.store'), rideRequestPayload(['driver_key' => $chosen->driverProfile->publicKey()]))->assertCreated();
+
+        assertAlertSent($chosen, AlertType::RideChosen);
+        Notification::assertNotSentTo($nearer, Alert::class);
+    });
+
+    it('tells the passenger and the other drivers when the chosen driver says no', function () {
+        $chosen = onlineDriver();
+        $other = onlineDriver();
+        $ride = Ride::factory()->heldFor($chosen)->create();
+
+        Sanctum::actingAs($chosen);
+        $this->postJson(route('api.v1.driver.rides.refusal.store', $ride))->assertNoContent();
+
+        assertAlertSent($ride->passenger, AlertType::ChosenDriverPassed);
+        assertAlertSent($other, AlertType::NewRideNearby);
+        Notification::assertNotSentTo($chosen, Alert::class);
+    });
+
+    it('tells only the drivers when the passenger asks everyone', function () {
+        $chosen = onlineDriver();
+        $ride = Ride::factory()->heldFor($chosen)->create();
+
+        Sanctum::actingAs($ride->passenger);
+        $this->postJson(route('api.v1.rides.opening.store', $ride))->assertOk();
+
+        assertAlertSent($chosen, AlertType::NewRideNearby);
+        Notification::assertNotSentTo($ride->passenger, Alert::class);
+    });
+
+    it('tells the driver who was still being asked when the passenger cancels', function () {
+        $chosen = onlineDriver();
+        $ride = Ride::factory()->heldFor($chosen)->create();
+
+        Sanctum::actingAs($ride->passenger);
+        $this->postJson(route('api.v1.rides.cancellation.store', $ride))->assertOk();
+
+        assertAlertSent($chosen, AlertType::RideCancelled);
+    });
+});

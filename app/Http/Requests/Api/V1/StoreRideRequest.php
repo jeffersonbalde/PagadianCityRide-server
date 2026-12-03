@@ -36,6 +36,8 @@ class StoreRideRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:120'],
             'distance_meters' => ['nullable', 'integer', 'between:0,200000'],
             'duration_seconds' => ['nullable', 'integer', 'between:0,86400'],
+            // The free tricycle the passenger chose. Without it every driver sees the request.
+            'driver_key' => ['nullable', 'string', 'size:16'],
         ];
     }
 

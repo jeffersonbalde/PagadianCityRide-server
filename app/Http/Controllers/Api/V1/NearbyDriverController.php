@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\DriverProfile;
-use App\Models\Ride;
 use App\Support\Distance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,10 +25,10 @@ class NearbyDriverController extends Controller
 
         $drivers = DriverProfile::query()
             ->availableNear((float) $validated['latitude'], (float) $validated['longitude'], $radius)
-            ->whereNotIn('user_id', Ride::query()->active()->whereNotNull('driver_id')->select('driver_id'))
+            ->notOnARide()
             ->get(['id', 'latitude', 'longitude'])
             ->map(fn (DriverProfile $profile): array => [
-                'key' => $this->keyOf($profile),
+                'key' => $profile->publicKey(),
                 'latitude' => $profile->latitude,
                 'longitude' => $profile->longitude,
                 'distance_meters' => Distance::meters((float) $validated['latitude'], (float) $validated['longitude'], $profile->latitude, $profile->longitude),
@@ -47,15 +46,5 @@ class NearbyDriverController extends Controller
                 'longitude' => $driver['longitude'],
             ])->all(),
         ]);
-    }
-
-    /**
-     * A name for a tricycle that says nothing about who drives it, so the app can
-     * tell the same tricycle from one answer to the next and slide it along. It is
-     * a new one every day, so nobody can be followed from day to day.
-     */
-    private function keyOf(DriverProfile $profile): string
-    {
-        return substr(hash_hmac('sha256', $profile->id.'|'.now()->toDateString(), config('app.key')), 0, 16);
     }
 }

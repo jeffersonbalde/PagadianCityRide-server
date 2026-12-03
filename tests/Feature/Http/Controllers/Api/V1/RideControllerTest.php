@@ -319,3 +319,45 @@ describe('show', function () {
         $this->getJson(route('api.v1.rides.show', Ride::factory()->create()))->assertUnauthorized();
     });
 });
+
+describe('with a chosen driver', function () {
+    it('holds the request for that driver and tells the passenger who is asked, without a phone number', function () {
+        $this->freezeSecond();
+        $driver = onlineDriver();
+        $driver->update(['name' => 'Ramil Dela Cruz', 'phone' => '+639175550214']);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->postJson(route('api.v1.rides.store'), rideRequestPayload(['driver_key' => $driver->driverProfile->publicKey()]))
+            ->assertCreated()
+            ->assertJsonPath('chosen_driver.name', 'Ramil Dela Cruz')
+            ->assertJsonPath('chosen_driver.waiting', true)
+            ->assertJsonPath('chosen_driver.answer_by', now()->addSeconds(90)->toIso8601String());
+
+        expect($response->getContent())->not->toContain('9175550214')
+            ->and(Ride::sole()->requested_driver_id)->toBe($driver->id);
+    });
+
+    it('asks every driver when none is chosen', function () {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson(route('api.v1.rides.store'), rideRequestPayload())->assertCreated()->assertJsonPath('chosen_driver', null);
+
+        expect(Ride::sole()->requested_driver_until)->toBeNull();
+    });
+
+    it('refuses a tricycle that is not free anymore and books nothing', function () {
+        $driver = onlineDriver();
+        $key = $driver->driverProfile->publicKey();
+        Ride::factory()->accepted($driver)->create();
+        $passenger = User::factory()->create();
+
+        Sanctum::actingAs($passenger);
+
+        $this->postJson(route('api.v1.rides.store'), rideRequestPayload(['driver_key' => $key]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('driver_key');
+
+        expect($passenger->ridesAsPassenger()->count())->toBe(0);
+    });
+});

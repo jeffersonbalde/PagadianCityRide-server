@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\Auth\EmailLoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\EmailTokenController;
 use App\Http\Controllers\Api\V1\Auth\LoginCodeController;
 use App\Http\Controllers\Api\V1\Auth\TokenController;
+use App\Http\Controllers\Api\V1\AvailableDriverController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CurrentRideController;
 use App\Http\Controllers\Api\V1\DeviceController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Api\V1\Driver\ReviewController;
 use App\Http\Controllers\Api\V1\Driver\RideAcceptanceController;
 use App\Http\Controllers\Api\V1\Driver\RideArrivalController;
 use App\Http\Controllers\Api\V1\Driver\RideCompletionController;
+use App\Http\Controllers\Api\V1\Driver\RideRefusalController;
 use App\Http\Controllers\Api\V1\Driver\TripSummaryController;
 use App\Http\Controllers\Api\V1\Driver\WaitingRideController;
 use App\Http\Controllers\Api\V1\EmergencyAlertController;
@@ -43,6 +45,7 @@ use App\Http\Controllers\Api\V1\RideChatStatusController;
 use App\Http\Controllers\Api\V1\RideController;
 use App\Http\Controllers\Api\V1\RideDriverController;
 use App\Http\Controllers\Api\V1\RideMessageController;
+use App\Http\Controllers\Api\V1\RideOpeningController;
 use App\Http\Controllers\Api\V1\RidePassengerController;
 use App\Http\Controllers\Api\V1\RideRatingController;
 use App\Http\Controllers\Api\V1\RideReportController;
@@ -92,6 +95,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('ride')
         ->name('rides.driver.photo');
 
+    // The photo of a driver a passenger can choose, with a signed link, see `DriverProfile::publicPhotoUrl()`.
+    Route::get('drivers/{driverProfile}/photo', [AvailableDriverController::class, 'photo'])
+        ->middleware('signed:relative')
+        ->whereNumber('driverProfile')
+        ->name('drivers.photo');
+
     Route::get('me', [MeController::class, 'show'])
         ->middleware('auth:sanctum')
         ->name('me.show');
@@ -138,6 +147,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     Route::middleware(['auth:sanctum', 'role:passenger'])->group(function () {
         Route::get('drivers/nearby', [NearbyDriverController::class, 'index'])->name('drivers.nearby.index');
+        Route::get('drivers/available', [AvailableDriverController::class, 'index'])->name('drivers.available.index');
+        Route::get('drivers/available/{key}', [AvailableDriverController::class, 'show'])->where('key', '[a-f0-9]{16}')->name('drivers.available.show');
+        Route::post('rides/{ride}/opening', [RideOpeningController::class, 'store'])->whereNumber('ride')->name('rides.opening.store');
         Route::post('rides', [RideController::class, 'store'])->name('rides.store');
         Route::get('rides/{ride}/driver', [RideDriverController::class, 'show'])->whereNumber('ride')->name('rides.driver.show');
         Route::post('rides/{ride}/rating', [RideRatingController::class, 'store'])->whereNumber('ride')->name('rides.rating.store');
@@ -160,6 +172,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
 
         Route::post('rides/{ride}/acceptance', [RideAcceptanceController::class, 'store'])->whereNumber('ride')->name('rides.acceptance.store');
+        Route::post('rides/{ride}/refusal', [RideRefusalController::class, 'store'])->whereNumber('ride')->name('rides.refusal.store');
         Route::post('rides/{ride}/arrival', [RideArrivalController::class, 'store'])->whereNumber('ride')->name('rides.arrival.store');
         Route::post('rides/{ride}/completion', [RideCompletionController::class, 'store'])->whereNumber('ride')->name('rides.completion.store');
     });
