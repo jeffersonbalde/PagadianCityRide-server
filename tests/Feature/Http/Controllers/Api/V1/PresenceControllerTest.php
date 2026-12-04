@@ -3,54 +3,69 @@
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
-it('says that the person is using the app', function () {
+it('shows the person as active while the app says that it is open', function () {
     $user = User::factory()->create();
 
     Sanctum::actingAs($user);
 
     $this->postJson(route('api.v1.presence.store'))->assertNoContent();
 
-    expect($user->refresh()->last_seen_at)->not->toBeNull();
+    expect($user->refresh()->isActiveNow())->toBeTrue();
 });
 
-it('needs a sign in', function () {
-    $this->postJson(route('api.v1.presence.store'))->assertUnauthorized();
+it('shows the person as offline soon after the app stops saying so', function () {
+    $this->freezeTime();
+    $user = User::factory()->create();
+
+    Sanctum::actingAs($user);
+    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
+
+    $this->travel(User::ACTIVE_SECONDS - 1)->seconds();
+    expect($user->refresh()->isActiveNow())->toBeTrue();
+
+    $this->travel(2)->seconds();
+    expect($user->refresh()->isActiveNow())->toBeFalse();
 });
 
-it('remembers any call of a signed in person, not only the one that says so', function () {
+it('shows the person as offline at once when they leave the app, and keeps the time they left', function () {
+    $this->freezeSecond();
+    $user = User::factory()->create();
+
+    Sanctum::actingAs($user);
+    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
+    $this->travel(10)->seconds();
+
+    $this->deleteJson(route('api.v1.presence.destroy'))->assertNoContent();
+
+    $user->refresh();
+
+    expect($user->isActiveNow())->toBeFalse();
+    expect($user->last_seen_at->equalTo(now()))->toBeTrue();
+});
+
+it('shows the person as active again when they come back', function () {
+    $user = User::factory()->create();
+
+    Sanctum::actingAs($user);
+    $this->deleteJson(route('api.v1.presence.destroy'))->assertNoContent();
+    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
+
+    expect($user->refresh()->isActiveNow())->toBeTrue();
+});
+
+it('does not count other calls, which an app in the background also makes', function () {
     $user = User::factory()->create();
 
     Sanctum::actingAs($user);
 
     $this->getJson(route('api.v1.chats.index'))->assertOk();
 
-    expect($user->refresh()->last_seen_at)->not->toBeNull();
+    expect($user->refresh()->last_seen_at)->toBeNull();
 });
 
-it('writes the moment at most once a minute for each person', function () {
-    $this->travelTo(now()->setTime(8, 0));
-    $user = User::factory()->create();
-
-    Sanctum::actingAs($user);
-
-    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
-    $first = $user->refresh()->last_seen_at;
-
-    $this->travel(30)->seconds();
-    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
-
-    expect($user->refresh()->last_seen_at->equalTo($first))->toBeTrue();
-
-    $this->travel(40)->seconds();
-    $this->postJson(route('api.v1.presence.store'))->assertNoContent();
-
-    expect($user->refresh()->last_seen_at->greaterThan($first))->toBeTrue();
-});
-
-it('records nobody who is not signed in', function () {
-    User::factory()->create();
-
-    $this->postJson(route('api.v1.presence.store'))->assertUnauthorized();
-
-    expect(User::whereNotNull('last_seen_at')->count())->toBe(0);
-});
+it('needs a sign in', function (string $method, string $route) {
+    $this->json($method, route($route))->assertUnauthorized();
+})->with([
+    'open' => ['POST', 'api.v1.presence.store'],
+    'left' => ['DELETE', 'api.v1.presence.destroy'],
+]);

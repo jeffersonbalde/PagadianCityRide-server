@@ -29,6 +29,7 @@ class RideChatStatusController extends Controller
 
         return response()->json([
             'other_last_seen_at' => $other?->last_seen_at?->toIso8601String(),
+            'other_active' => $other?->isActiveNow() === true,
             'seen_up_to' => $seen?->id,
             'seen_at' => $seen?->read_at?->toIso8601String(),
         ]);

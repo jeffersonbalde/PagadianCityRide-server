@@ -23,6 +23,19 @@ it('tells the passenger when the driver last used the app, and the driver the sa
         ->assertJsonPath('other_last_seen_at', $ride->passenger->refresh()->last_seen_at->toIso8601String());
 });
 
+it('says whether the other person is in the app now', function () {
+    $ride = Ride::factory()->accepted()->create();
+    $ride->driver->recordPresence(open: true);
+
+    Sanctum::actingAs($ride->passenger);
+
+    $this->getJson(route('api.v1.rides.chat-status.show', $ride))->assertJsonPath('other_active', true);
+
+    $ride->driver->recordPresence(open: false);
+
+    $this->getJson(route('api.v1.rides.chat-status.show', $ride))->assertJsonPath('other_active', false);
+});
+
 it('says nothing when the other person never used the app', function () {
     $ride = Ride::factory()->accepted()->create();
 

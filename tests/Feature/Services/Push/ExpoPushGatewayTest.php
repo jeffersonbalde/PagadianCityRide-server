@@ -7,6 +7,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
 
@@ -77,6 +78,17 @@ it('returns the tokens that Expo does not know any more', function () {
     $unregistered = (new ExpoPushGateway(EXPO_URL))->send(expoMessages(3));
 
     expect($unregistered)->toBe(['ExponentPushToken[token-2]']);
+});
+
+it('writes down why Expo refused a message, without the token of the phone', function () {
+    Log::spy();
+    Http::fake([EXPO_URL => Http::response(['data' => [
+        ['status' => 'error', 'message' => 'ExponentPushToken[token-1] is wrong', 'details' => ['error' => 'InvalidCredentials']],
+    ]])]);
+
+    (new ExpoPushGateway(EXPO_URL))->send(expoMessages(1));
+
+    Log::shouldHaveReceived('warning')->once()->with('Expo refused a push notification.', ['error' => 'InvalidCredentials']);
 });
 
 it('reports a failure and does not throw, so the ride is never held back by a push', function (int $status) {

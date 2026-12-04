@@ -24,6 +24,8 @@ enum AlertType: string
     case NewMessage = 'ride.message';
     case RideChosen = 'ride.chosen';
     case ChosenDriverPassed = 'ride.chosen-passed';
+    case TripStarted = 'ride.started';
+    case RideRated = 'ride.rated';
 
     public function title(): string
     {
@@ -41,6 +43,8 @@ enum AlertType: string
             self::NewMessage => 'New message',
             self::RideChosen => 'A passenger chose you',
             self::ChosenDriverPassed => 'Your chosen driver cannot come',
+            self::TripStarted => 'Your trip has started',
+            self::RideRated => 'You got a new rating',
         };
     }
 
@@ -60,6 +64,8 @@ enum AlertType: string
             self::NewMessage => 'You have a new message.',
             self::RideChosen => 'Pickup at '.($ride?->pickup_label ?? 'a point near you').'. Answer now, before other drivers see it.',
             self::ChosenDriverPassed => ($ride?->requestedDriver?->name ?? 'The driver').' did not take your request. We are asking all drivers now.',
+            self::TripStarted => 'On the way to '.($ride?->destination_label ?? 'the destination').'.',
+            self::RideRated => 'A passenger gave you '.($ride?->rating ?? 5).' out of 5 stars.',
         };
 
         // A person who cancels can tell why, and the other one reads it in the alert.

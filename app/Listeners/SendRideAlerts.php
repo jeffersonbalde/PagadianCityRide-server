@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Tells the right person about each step of a ride. Nobody is told about a
- * step they did themselves, and the start of the trip needs no alert: both
- * people are in the tricycle.
+ * step they did themselves. The start of the trip is told by `StartRide`,
+ * which knows which of the two said so.
  */
 class SendRideAlerts implements ShouldQueue
 {

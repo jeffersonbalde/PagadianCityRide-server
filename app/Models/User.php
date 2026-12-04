@@ -20,6 +20,12 @@ class User extends Authenticatable implements FilamentUser
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
+     * How long after the last word of the open app a person still counts as active. The app says it is open every
+     * 25 seconds, so this forgives one that got lost.
+     */
+    public const ACTIVE_SECONDS = 75;
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -56,6 +62,27 @@ class User extends Authenticatable implements FilamentUser
     public function isBlocked(): bool
     {
         return $this->blocked_at !== null;
+    }
+
+    /**
+     * The app is on the person's screen: it said so a moment ago and has not said that it was left.
+     */
+    public function isActiveNow(): bool
+    {
+        return $this->left_app_at === null && $this->last_seen_at?->gt(now()->subSeconds(self::ACTIVE_SECONDS)) === true;
+    }
+
+    /**
+     * Remember that the app is on the person's screen, or that they just left it. `updated_at` stays as it is.
+     */
+    public function recordPresence(bool $open): void
+    {
+        $moment = now();
+
+        self::query()->whereKey($this->getKey())->toBase()->update([
+            'last_seen_at' => $moment,
+            'left_app_at' => $open ? null : $moment,
+        ]);
     }
 
     /**
@@ -150,6 +177,7 @@ class User extends Authenticatable implements FilamentUser
             'phone_verified_at' => 'datetime',
             'blocked_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'left_app_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
         ];

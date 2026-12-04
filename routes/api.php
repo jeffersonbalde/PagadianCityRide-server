@@ -133,6 +133,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('chats', [ChatController::class, 'index'])->name('chats.index');
         Route::post('presence', [PresenceController::class, 'store'])->name('presence.store');
+        Route::delete('presence', [PresenceController::class, 'destroy'])->name('presence.destroy');
 
         Route::get('rides', [RideController::class, 'index'])->name('rides.index');
         Route::get('rides/current', [CurrentRideController::class, 'show'])->name('rides.current.show');

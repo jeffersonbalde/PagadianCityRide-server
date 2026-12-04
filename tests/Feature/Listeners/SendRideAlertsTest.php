@@ -109,13 +109,31 @@ describe('a ride that moves on', function () {
         assertAlertSent($ride->passenger, AlertType::DriverArrived);
     });
 
-    it('says nothing when the trip starts', function () {
+    it('tells the other person when the trip starts', function (string $starter, string $told) {
         $ride = Ride::factory()->arrived()->create();
 
-        Sanctum::actingAs($ride->passenger);
+        Sanctum::actingAs($ride->{$starter});
         $this->postJson(route('api.v1.rides.start.store', $ride))->assertOk();
 
-        Notification::assertNothingSent();
+        assertAlertSent($ride->{$told}, AlertType::TripStarted);
+        Notification::assertNotSentTo($ride->{$starter}, Alert::class);
+    })->with([
+        'the passenger starts' => ['passenger', 'driver'],
+        'the driver starts' => ['driver', 'passenger'],
+    ]);
+
+    it('tells the driver about a new rating', function () {
+        $ride = Ride::factory()->completed()->create();
+
+        Sanctum::actingAs($ride->passenger);
+        $this->postJson(route('api.v1.rides.rating.store', $ride), ['rating' => 4])->assertCreated();
+
+        Notification::assertSentTo(
+            $ride->driver,
+            Alert::class,
+            fn (Alert $alert) => $alert->type === AlertType::RideRated
+                && $alert->toArray($ride->driver)['body'] === 'A passenger gave you 4 out of 5 stars.',
+        );
     });
 
     it('tells the passenger when the trip is done', function () {

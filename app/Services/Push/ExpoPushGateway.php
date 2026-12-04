@@ -3,6 +3,7 @@
 namespace App\Services\Push;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -64,9 +65,20 @@ class ExpoPushGateway implements PushGateway
         foreach ($chunk as $index => $message) {
             $ticket = $tickets[$index] ?? [];
 
-            if (($ticket['status'] ?? null) === 'error' && ($ticket['details']['error'] ?? null) === 'DeviceNotRegistered') {
-                $unregistered[] = $message['to'];
+            if (($ticket['status'] ?? null) !== 'error') {
+                continue;
             }
+
+            $error = $ticket['details']['error'] ?? 'unknown';
+
+            if ($error === 'DeviceNotRegistered') {
+                $unregistered[] = $message['to'];
+
+                continue;
+            }
+
+            // Only the kind of refusal: the words of Expo can hold the token of the phone.
+            Log::warning('Expo refused a push notification.', ['error' => $error]);
         }
 
         return $unregistered;

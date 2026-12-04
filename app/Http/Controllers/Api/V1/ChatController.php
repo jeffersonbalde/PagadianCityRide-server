@@ -86,6 +86,7 @@ class ChatController extends Controller
                 ],
                 // When the other person last used the app: "Active now", "Active 5 minutes ago".
                 'other_last_seen_at' => ($asPassenger ? $ride->driver : $ride->passenger)?->last_seen_at?->toIso8601String(),
+                'other_active' => ($asPassenger ? $ride->driver : $ride->passenger)?->isActiveNow() === true,
                 'active_at' => ($message?->created_at ?? $ride->accepted_at ?? $ride->created_at)->toIso8601String(),
             ];
         })->sortByDesc('active_at')->take(self::LIMIT)->values();
