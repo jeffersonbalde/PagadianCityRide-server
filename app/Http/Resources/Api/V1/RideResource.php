@@ -56,6 +56,8 @@ class RideResource extends JsonResource
             'cancel_reason' => $this->cancel_reason,
             'rating' => $this->rating,
             'review' => $this->review,
+            // The stars the driver gave the passenger. Only the driver sees them: the passenger sees their average.
+            'passenger_rating' => $this->when($viewerIsDriver, fn (): ?int => $this->passenger_rating),
             // The chat messages the viewer did not read yet, for the badge on the Message button. Only while the chat is open.
             'unread_messages' => $this->when(
                 $this->driver_id !== null && in_array($this->status, [RideStatus::Accepted, RideStatus::Arrived, RideStatus::InProgress], true),
@@ -64,15 +66,32 @@ class RideResource extends JsonResource
             'my_report' => $this->whenLoaded('reports', fn (): ?RideReportResource => $this->reports->isEmpty()
                 ? null
                 : RideReportResource::make($this->reports->first())),
-            'passenger' => $this->when($viewerIsDriver, fn (): array => [
-                'name' => $this->passenger->name,
-                'phone' => $this->passenger->phone,
-            ]),
+            'passenger' => $this->when($viewerIsDriver, fn (): array => $this->passengerBlock()),
             'driver' => $this->when($viewerIsPassenger && $this->driver_id !== null, fn (): array => $this->driverBlock()),
             // While the request waits again because a driver gave it up, the passenger is told why on the home page.
             'driver_cancellation' => $this->when($viewerIsPassenger && $this->status === RideStatus::Requested, fn (): ?array => $this->lastDriverCancellation()),
             // The driver the passenger chose, while the request waits: still being asked, or passed on to every driver.
             'chosen_driver' => $this->when($viewerIsPassenger && $this->status === RideStatus::Requested, fn (): ?array => $this->chosenDriverBlock()),
+        ];
+    }
+
+    /**
+     * What the driver of the ride may know about the passenger: how to call and recognize them, and what other
+     * drivers thought of them.
+     *
+     * @return array<string, mixed>
+     */
+    private function passengerBlock(): array
+    {
+        $passenger = $this->passenger;
+        $rating = $passenger->passengerRating();
+
+        return [
+            'name' => $passenger->name,
+            'phone' => $passenger->phone,
+            'photo_url' => $passenger->photoUrl(),
+            'rating_average' => $rating['average'],
+            'ratings_count' => $rating['count'],
         ];
     }
 

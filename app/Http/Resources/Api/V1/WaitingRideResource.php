@@ -9,8 +9,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A request that waits for a driver, as the driver sees it in the list. Load
  * `passenger` and set `distance_to_pickup` before using this resource. The
- * phone number of the passenger is not here: the driver gets it after taking
- * the ride.
+ * phone number and the photo of the passenger are not here: the driver gets
+ * them after taking the ride. The stars other drivers gave are, so the driver
+ * knows them before choosing, as a passenger knows the stars of a driver.
  *
  * @mixin Ride
  */
@@ -24,6 +25,7 @@ class WaitingRideResource extends JsonResource
     public function toArray(Request $request): array
     {
         $choseThisDriver = $this->isHeldFor($request->user());
+        $rating = $this->passenger->passengerRating();
 
         return [
             'id' => $this->id,
@@ -31,6 +33,8 @@ class WaitingRideResource extends JsonResource
             'chose_you' => $choseThisDriver,
             'answer_by' => $choseThisDriver ? $this->requested_driver_until->toIso8601String() : null,
             'passenger_name' => $this->passenger->name,
+            'passenger_rating_average' => $rating['average'],
+            'passenger_ratings_count' => $rating['count'],
             'passengers_count' => $this->passengers_count,
             'pickup' => [
                 'latitude' => $this->pickup_latitude,

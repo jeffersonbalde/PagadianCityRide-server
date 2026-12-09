@@ -47,6 +47,8 @@ class Ride extends Model
         'rating',
         'review',
         'rated_at',
+        'passenger_rating',
+        'passenger_rated_at',
     ];
 
     /**
@@ -73,6 +75,8 @@ class Ride extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'rated_at' => 'datetime',
+            'passenger_rating' => 'integer',
+            'passenger_rated_at' => 'datetime',
         ];
     }
 
@@ -208,7 +212,7 @@ class Ride extends Model
     public static function displayRelations(): array
     {
         return [
-            'passenger',
+            'passenger' => fn ($query) => $query->withPassengerRating(),
             // Only the report of the person who looks at the ride, so nobody learns about the report of the other person.
             'reports' => fn ($query) => $query->where('reporter_id', auth()->id()),
             'driver' => fn ($query) => $query->with('driverProfile.documents')

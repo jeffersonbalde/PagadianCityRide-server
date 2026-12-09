@@ -71,7 +71,7 @@ class ChatController extends Controller
                 'open' => true,
                 'ongoing' => in_array($ride->status, $this->ongoing(), true),
                 'name' => $asPassenger ? $ride->driver?->name : $ride->passenger?->name,
-                'photo_url' => $asPassenger ? $ride->driverPhotoUrl() : null,
+                'photo_url' => $asPassenger ? $ride->driverPhotoUrl() : $ride->passenger?->photoUrl(),
                 'subtitle' => $asPassenger
                     ? collect([$profile?->tricycle_number, $profile?->plate_number])->filter()->implode(' · ')
                     : $ride->pickup_label,

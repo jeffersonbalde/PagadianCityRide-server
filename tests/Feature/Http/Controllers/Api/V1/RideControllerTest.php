@@ -300,7 +300,7 @@ describe('show', function () {
 
         $this->getJson(route('api.v1.rides.show', $ride))
             ->assertOk()
-            ->assertJsonPath('passenger', ['name' => 'Maria Santos', 'phone' => '+639181234567'])
+            ->assertJsonPath('passenger', ['name' => 'Maria Santos', 'phone' => '+639181234567', 'photo_url' => null, 'rating_average' => null, 'ratings_count' => 0])
             ->assertJsonPath('note', 'Red shirt')
             ->assertJsonMissingPath('driver');
     });

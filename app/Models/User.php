@@ -6,12 +6,14 @@ use App\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements FilamentUser
@@ -83,6 +85,57 @@ class User extends Authenticatable implements FilamentUser
             'last_seen_at' => $moment,
             'left_app_at' => $open ? null : $moment,
         ]);
+    }
+
+    /**
+     * A link to the photo the person put on their account, or null without one. It works for about two hours and stays
+     * the same within the hour, so the phone keeps the picture; a new photo gives a new link at once. The link has the
+     * path only, as in `Ride::driverPhotoUrl()`.
+     */
+    public function photoUrl(): ?string
+    {
+        if ($this->photo_path === null) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute(
+            'api.v1.users.photo',
+            now()->startOfHour()->addHours(2),
+            ['user' => $this->id, 'v' => substr(md5($this->photo_path), 0, 8)],
+            absolute: false,
+        );
+    }
+
+    /**
+     * Load the stars that drivers gave this person as a passenger, see `passengerRating()`.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithPassengerRating(Builder $query): void
+    {
+        $query->withAvg('ridesAsPassenger as passenger_rating_average', 'passenger_rating')
+            ->withCount(['ridesAsPassenger as passenger_ratings_count' => fn (Builder $rides) => $rides->whereNotNull('passenger_rating')]);
+    }
+
+    /**
+     * What drivers think of this person as a passenger: the average of the stars, null before the first one, and how
+     * many trips were rated.
+     *
+     * @return array{average: ?float, count: int}
+     */
+    public function passengerRating(): array
+    {
+        if (! array_key_exists('passenger_ratings_count', $this->getAttributes())) {
+            $this->loadAvg('ridesAsPassenger as passenger_rating_average', 'passenger_rating')
+                ->loadCount(['ridesAsPassenger as passenger_ratings_count' => fn (Builder $rides) => $rides->whereNotNull('passenger_rating')]);
+        }
+
+        $average = $this->getAttribute('passenger_rating_average');
+
+        return [
+            'average' => $average === null ? null : round((float) $average, 1),
+            'count' => (int) $this->getAttribute('passenger_ratings_count'),
+        ];
     }
 
     /**

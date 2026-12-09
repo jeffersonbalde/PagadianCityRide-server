@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Driver\DriverDocumentController;
 use App\Http\Controllers\Api\V1\Driver\DriverProfileController;
 use App\Http\Controllers\Api\V1\Driver\DriverSubmissionController;
 use App\Http\Controllers\Api\V1\Driver\LocationController;
+use App\Http\Controllers\Api\V1\Driver\PassengerRatingController;
 use App\Http\Controllers\Api\V1\Driver\ReviewController;
 use App\Http\Controllers\Api\V1\Driver\RideAcceptanceController;
 use App\Http\Controllers\Api\V1\Driver\RideArrivalController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NearbyDriverController;
 use App\Http\Controllers\Api\V1\PlaceController;
 use App\Http\Controllers\Api\V1\PresenceController;
+use App\Http\Controllers\Api\V1\ProfilePhotoController;
 use App\Http\Controllers\Api\V1\RideCancellationController;
 use App\Http\Controllers\Api\V1\RideChatStatusController;
 use App\Http\Controllers\Api\V1\RideController;
@@ -101,6 +103,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('driverProfile')
         ->name('drivers.photo');
 
+    // The photo a passenger put on their account, with a signed link, see `User::photoUrl()`.
+    Route::get('users/{user}/photo', [ProfilePhotoController::class, 'show'])
+        ->middleware('signed:relative')
+        ->whereNumber('user')
+        ->name('users.photo');
+
     Route::get('me', [MeController::class, 'show'])
         ->middleware('auth:sanctum')
         ->name('me.show');
@@ -147,6 +155,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
 
     Route::middleware(['auth:sanctum', 'role:passenger'])->group(function () {
+        Route::post('me/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:10,1')->name('me.photo.store');
+        Route::delete('me/photo', [ProfilePhotoController::class, 'destroy'])->name('me.photo.destroy');
         Route::get('drivers/nearby', [NearbyDriverController::class, 'index'])->name('drivers.nearby.index');
         Route::get('drivers/available', [AvailableDriverController::class, 'index'])->name('drivers.available.index');
         Route::get('drivers/available/{key}', [AvailableDriverController::class, 'show'])->where('key', '[a-f0-9]{16}')->name('drivers.available.show');
@@ -176,6 +186,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('rides/{ride}/refusal', [RideRefusalController::class, 'store'])->whereNumber('ride')->name('rides.refusal.store');
         Route::post('rides/{ride}/arrival', [RideArrivalController::class, 'store'])->whereNumber('ride')->name('rides.arrival.store');
         Route::post('rides/{ride}/completion', [RideCompletionController::class, 'store'])->whereNumber('ride')->name('rides.completion.store');
+        Route::post('rides/{ride}/passenger-rating', [PassengerRatingController::class, 'store'])->whereNumber('ride')->name('rides.passenger-rating.store');
     });
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {

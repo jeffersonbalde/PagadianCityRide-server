@@ -12,7 +12,7 @@ class DeleteAccount
 {
     /**
      * Erase a person and what belongs to them: the name and phone number, the emergency contacts,
-     * the phones that get notifications, the alerts, the driver application with its photos, the
+     * the phones that get notifications, the alerts, the profile photo, the driver application with its photos, the
      * trips they asked for and the reports they made. A trip they drove stays for the passenger,
      * without a driver.
      *
@@ -28,6 +28,7 @@ class DeleteAccount
         );
 
         $driverProfileId = $user->driverProfile?->id;
+        $userId = $user->id;
 
         // The photos of the chats the person wrote, and of the trips that are deleted with them.
         $photoPaths = RideMessage::query()
@@ -44,6 +45,7 @@ class DeleteAccount
         });
 
         Storage::delete($photoPaths->all());
+        Storage::deleteDirectory('profile-photos/'.$userId);
 
         if ($driverProfileId !== null) {
             Storage::deleteDirectory('driver-documents/'.$driverProfileId);

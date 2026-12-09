@@ -32,6 +32,9 @@ it('returns the signed-in person and nothing private', function () {
             'phone' => '+639171234567',
             'phone_verified' => true,
             'role' => 'passenger',
+            'photo_url' => null,
+            'rating_average' => null,
+            'ratings_count' => 0,
         ]);
 });
 
@@ -88,6 +91,9 @@ describe('update', function () {
                 'phone' => '+639171234567',
                 'phone_verified' => true,
                 'role' => 'passenger',
+                'photo_url' => null,
+                'rating_average' => null,
+                'ratings_count' => 0,
             ]);
 
         expect($user->fresh()->name)->toBe('Maria Santos');

@@ -19,7 +19,7 @@ it('lets an online driver pick up a waiting passenger', function () {
         ->assertCreated()
         ->assertJsonPath('status', 'accepted')
         ->assertJsonPath('accepted_at', now()->toIso8601String())
-        ->assertJsonPath('passenger', ['name' => 'Maria Santos', 'phone' => '+639181234567'])
+        ->assertJsonPath('passenger', ['name' => 'Maria Santos', 'phone' => '+639181234567', 'photo_url' => null, 'rating_average' => null, 'ratings_count' => 0])
         ->assertJsonMissingPath('driver');
 
     $ride->refresh();

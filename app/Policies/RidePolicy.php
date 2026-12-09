@@ -93,6 +93,24 @@ class RidePolicy
     }
 
     /**
+     * Only the driver of the ride rates the passenger, once, after the trip.
+     */
+    public function ratePassenger(User $user, Ride $ride): Response
+    {
+        if ($ride->driver_id !== $user->id) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($ride->status !== RideStatus::Completed) {
+            return Response::deny('You can rate the passenger after the trip.');
+        }
+
+        return $ride->passenger_rating === null
+            ? Response::allow()
+            : Response::deny('You already rated this passenger.');
+    }
+
+    /**
      * Either person on the ride may report the other one, as soon as there is another person.
      */
     public function report(User $user, Ride $ride): Response

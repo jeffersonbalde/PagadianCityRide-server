@@ -29,7 +29,7 @@ class WaitingRideController extends Controller
         $radius = config('rides.search_radius_meters');
 
         $rides = Ride::query()
-            ->with('passenger')
+            ->with(['passenger' => fn ($query) => $query->withPassengerRating()])
             ->where('status', RideStatus::Requested)
             ->openTo($driver)
             ->when($radius !== null, function (Builder $query) use ($driverProfile, $radius): void {
