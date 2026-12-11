@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\EmergencyAlertController;
 use App\Http\Controllers\Api\V1\EmergencyContactController;
 use App\Http\Controllers\Api\V1\FeedbackController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MyRatingController;
 use App\Http\Controllers\Api\V1\NearbyDriverController;
 use App\Http\Controllers\Api\V1\PlaceController;
 use App\Http\Controllers\Api\V1\PresenceController;
@@ -160,6 +161,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:sanctum', 'role:passenger'])->group(function () {
         Route::post('me/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:10,1')->name('me.photo.store');
         Route::delete('me/photo', [ProfilePhotoController::class, 'destroy'])->name('me.photo.destroy');
+        Route::get('me/rating', [MyRatingController::class, 'show'])->name('me.rating.show');
         Route::get('drivers/nearby', [NearbyDriverController::class, 'index'])->name('drivers.nearby.index');
         Route::get('drivers/available', [AvailableDriverController::class, 'index'])->name('drivers.available.index');
         Route::get('drivers/available/{key}', [AvailableDriverController::class, 'show'])->where('key', '[a-f0-9]{16}')->name('drivers.available.show');
