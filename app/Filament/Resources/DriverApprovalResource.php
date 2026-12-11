@@ -68,10 +68,10 @@ class DriverApprovalResource extends Resource
                 TextColumn::make('user.phone')->label('Phone')->searchable(),
                 TextColumn::make('tricycle_number')->label('Tricycle'),
                 TextColumn::make('plate_number')->label('Plate'),
-                TextColumn::make('franchise_number')->label('Franchise'),
+                TextColumn::make('franchise_number')->label('Franchise')->placeholder('None'),
                 TextColumn::make('documents_summary')
-                    ->label('Documents')
-                    ->state(fn (DriverProfile $record): string => $record->documents->count().' of '.count(DocumentType::cases())),
+                    ->label('Required documents')
+                    ->state(fn (DriverProfile $record): string => (count(DocumentType::required()) - count($record->missingDocumentTypes())).' of '.count(DocumentType::required())),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (DriverStatus $state): string => $state === DriverStatus::Submitted ? 'Waiting' : 'Sent back')
@@ -96,7 +96,7 @@ class DriverApprovalResource extends Resource
                     ->color(fn (DriverStatus $state): string => $state === DriverStatus::Submitted ? 'warning' : 'danger'),
                 TextEntry::make('tricycle_number')->label('Tricycle number'),
                 TextEntry::make('plate_number')->label('Plate number'),
-                TextEntry::make('franchise_number')->label('Franchise number'),
+                TextEntry::make('franchise_number')->label('Franchise number')->placeholder('None'),
                 TextEntry::make('submitted_at')->label('Sent')->dateTime(),
                 TextEntry::make('rejection_reason')
                     ->label('Reason it was sent back')
@@ -115,7 +115,7 @@ class DriverApprovalResource extends Resource
             DocumentType::Photo->value => 'Driver photo',
             DocumentType::License->value => 'Driver license',
             DocumentType::PlatePapers->value => 'Plate and papers',
-            DocumentType::Franchise->value => 'Franchise',
+            DocumentType::Franchise->value => 'Franchise (optional)',
         ];
 
         $url = fn (DriverProfile $record): ?string => ($document = $record->documents->firstWhere('type', $type)) === null

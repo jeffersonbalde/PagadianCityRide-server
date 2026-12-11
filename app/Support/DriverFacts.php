@@ -72,10 +72,15 @@ class DriverFacts
             'plate_number' => $profile?->plate_number,
             'franchise_number' => $profile?->franchise_number,
             'verified' => $profile?->status === DriverStatus::Approved,
-            'documents' => collect(DocumentType::cases())->map(fn (DocumentType $type): array => [
-                'type' => $type->value,
-                'verified' => $profile?->documents->firstWhere('type', $type)?->status === DocumentStatus::Verified,
-            ])->all(),
+            // An optional document the driver does not have is left out, so it does not read as "not verified".
+            'documents' => collect(DocumentType::cases())
+                ->filter(fn (DocumentType $type): bool => $type->isRequired() || (bool) $profile?->documents->contains('type', $type))
+                ->map(fn (DocumentType $type): array => [
+                    'type' => $type->value,
+                    'verified' => $profile?->documents->firstWhere('type', $type)?->status === DocumentStatus::Verified,
+                ])
+                ->values()
+                ->all(),
             'reviews' => $reviews->map(fn (Ride $review): array => [
                 'rating' => $review->rating,
                 'review' => $review->review,

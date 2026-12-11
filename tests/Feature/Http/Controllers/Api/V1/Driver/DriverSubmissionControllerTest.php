@@ -26,6 +26,21 @@ it('sends a complete application for review', function () {
     expect($profile->fresh()->submitted_at->toIso8601String())->toBe(now()->toIso8601String());
 });
 
+it('sends an application without a franchise number or a franchise document', function () {
+    $driver = User::factory()->driver()->create();
+    $profile = DriverProfile::factory()->for($driver)->withoutFranchise()->create();
+
+    Sanctum::actingAs($driver);
+
+    $this->postJson(route('api.v1.driver.submission.store'))
+        ->assertOk()
+        ->assertJsonPath('status', 'submitted')
+        ->assertJsonPath('franchise_number', null)
+        ->assertJsonPath('missing_documents', []);
+
+    expect($profile->fresh()->status)->toBe(DriverStatus::Submitted);
+});
+
 it('sends an application again after it was sent back and the documents were replaced', function () {
     $driver = User::factory()->driver()->create();
     $profile = DriverProfile::factory()->for($driver)->rejected('Photos are blurry.')->create();
@@ -51,7 +66,7 @@ it('returns 422 and names the documents that are missing', function () {
 
     $this->postJson(route('api.v1.driver.submission.store'))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['documents' => 'Add all documents first. Missing: plate-papers, franchise.']);
+        ->assertJsonValidationErrors(['documents' => 'Add all documents first. Missing: plate-papers.']);
 
     expect($profile->fresh()->status)->toBe(DriverStatus::Draft);
 });

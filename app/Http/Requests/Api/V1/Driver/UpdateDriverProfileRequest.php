@@ -47,7 +47,7 @@ class UpdateDriverProfileRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'tricycle_number' => ['required', 'string', 'max:20'],
             'plate_number' => ['required', 'string', 'max:20', Rule::unique('driver_profiles')->ignore($ownProfileId)],
-            'franchise_number' => ['required', 'string', 'max:30', Rule::unique('driver_profiles')->ignore($ownProfileId)],
+            'franchise_number' => ['nullable', 'string', 'max:30', Rule::unique('driver_profiles')->ignore($ownProfileId)],
         ];
     }
 

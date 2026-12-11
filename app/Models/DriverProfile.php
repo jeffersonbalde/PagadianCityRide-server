@@ -148,7 +148,7 @@ class DriverProfile extends Model
     }
 
     /**
-     * The document types that were not uploaded yet.
+     * The required document types that were not uploaded yet.
      *
      * @return list<DocumentType>
      */
@@ -157,7 +157,7 @@ class DriverProfile extends Model
         $uploaded = $this->documents->pluck('type')->all();
 
         return array_values(array_filter(
-            DocumentType::cases(),
+            DocumentType::required(),
             fn (DocumentType $type): bool => ! in_array($type, $uploaded, true),
         ));
     }

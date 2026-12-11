@@ -195,7 +195,7 @@ class UserResource extends Resource
                         }),
                     TextEntry::make('driverProfile.tricycle_number')->label('Tricycle number'),
                     TextEntry::make('driverProfile.plate_number')->label('Plate number'),
-                    TextEntry::make('driverProfile.franchise_number')->label('Franchise number'),
+                    TextEntry::make('driverProfile.franchise_number')->label('Franchise number')->placeholder('None'),
                     TextEntry::make('driverProfile.reviewed_at')->label('Reviewed')->dateTime('M j, Y g:i A')->placeholder('—'),
                     TextEntry::make('driverProfile.located_at')->label('Last location')->since()->placeholder('—'),
                 ]),
@@ -213,7 +213,7 @@ class UserResource extends Resource
             DocumentType::Photo->value => 'Driver photo',
             DocumentType::License->value => 'Driver license',
             DocumentType::PlatePapers->value => 'Plate and papers',
-            DocumentType::Franchise->value => 'Franchise',
+            DocumentType::Franchise->value => 'Franchise (optional)',
         ];
 
         $url = fn (User $record): ?string => ($document = $record->driverProfile?->documents->firstWhere('type', $type)) === null

@@ -47,6 +47,22 @@ class DriverProfileFactory extends Factory
     }
 
     /**
+     * No franchise number, and every uploaded document except the franchise.
+     */
+    public function withoutFranchise(DocumentStatus $status = DocumentStatus::Pending): static
+    {
+        return $this->state(fn (array $attributes) => ['franchise_number' => null])
+            ->afterCreating(function (DriverProfile $profile) use ($status): void {
+                foreach (DocumentType::required() as $type) {
+                    DriverDocument::factory()
+                        ->for($profile)
+                        ->state(['type' => $type, 'status' => $status])
+                        ->create();
+                }
+            });
+    }
+
+    /**
      * Indicate that the driver is approved, online and at the given point.
      */
     public function onlineAt(float $latitude = 7.8231, float $longitude = 123.4402): static

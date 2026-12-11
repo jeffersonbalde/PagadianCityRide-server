@@ -3,6 +3,7 @@
 use App\DriverStatus;
 use App\Models\DriverProfile;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Laravel\Sanctum\Sanctum;
 
 function validProfilePayload(array $overrides = []): array
@@ -37,7 +38,7 @@ describe('show', function () {
             ->assertJsonPath('phone', '+639171234567')
             ->assertJsonPath('tricycle_number', '#214')
             ->assertJsonPath('documents', [])
-            ->assertJsonPath('missing_documents', ['photo', 'license', 'plate-papers', 'franchise'])
+            ->assertJsonPath('missing_documents', ['photo', 'license', 'plate-papers'])
             ->assertJsonPath('can_submit', false);
     });
 
@@ -165,9 +166,42 @@ describe('update', function () {
 
         $this->putJson(route('api.v1.driver.profile.update'), [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'tricycle_number', 'plate_number', 'franchise_number']);
+            ->assertJsonValidationErrors(['name', 'tricycle_number', 'plate_number'])
+            ->assertJsonMissingValidationErrors(['franchise_number']);
 
         $this->assertDatabaseCount('driver_profiles', 0);
+    });
+
+    it('saves an application without a franchise number', function (array $franchise) {
+        DriverProfile::factory()->create(['franchise_number' => null]);
+        $driver = User::factory()->driver()->create();
+
+        Sanctum::actingAs($driver);
+
+        $payload = [...Arr::except(validProfilePayload(), 'franchise_number'), ...$franchise];
+
+        $this->putJson(route('api.v1.driver.profile.update'), $payload)
+            ->assertCreated()
+            ->assertJsonPath('franchise_number', null);
+
+        expect($driver->fresh()->driverProfile->franchise_number)->toBeNull();
+    })->with([
+        'left out' => [[]],
+        'empty' => [['franchise_number' => '']],
+        'only spaces' => [['franchise_number' => '   ']],
+    ]);
+
+    it('lets the driver remove the franchise number', function () {
+        $driver = User::factory()->driver()->create();
+        $profile = DriverProfile::factory()->for($driver)->create(['franchise_number' => '0214-2024']);
+
+        Sanctum::actingAs($driver);
+
+        $this->putJson(route('api.v1.driver.profile.update'), validProfilePayload(['franchise_number' => '']))
+            ->assertOk()
+            ->assertJsonPath('franchise_number', null);
+
+        expect($profile->fresh()->franchise_number)->toBeNull();
     });
 
     it('returns 422 when the plate number belongs to another driver', function () {

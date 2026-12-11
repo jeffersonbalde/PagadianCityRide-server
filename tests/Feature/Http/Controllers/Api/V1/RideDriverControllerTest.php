@@ -2,6 +2,7 @@
 
 use App\DocumentStatus;
 use App\DocumentType;
+use App\DriverStatus;
 use App\Models\DriverProfile;
 use App\Models\Ride;
 use App\Models\User;
@@ -38,6 +39,22 @@ it('shows the passenger who is coming, what was verified and what others said', 
     // The contact number is part of the profile, as the two shared a ride. The full name of a reviewer is not given away.
     $response->assertJsonPath('phone', '+639175550214')->assertJsonPath('trips_together', 0);
     expect($response->getContent())->not->toContain('Santos');
+});
+
+it('does not list a franchise for a driver who has none', function () {
+    $profile = DriverProfile::factory()->withoutFranchise(DocumentStatus::Verified)->create(['status' => DriverStatus::Approved]);
+    $ride = Ride::factory()->accepted($profile->user)->create();
+
+    Sanctum::actingAs($ride->passenger);
+
+    $this->getJson(route('api.v1.rides.driver.show', $ride))
+        ->assertOk()
+        ->assertJsonPath('franchise_number', null)
+        ->assertJsonPath('documents', [
+            ['type' => 'photo', 'verified' => true],
+            ['type' => 'license', 'verified' => true],
+            ['type' => 'plate-papers', 'verified' => true],
+        ]);
 });
 
 it('shows which documents are not verified yet', function () {
