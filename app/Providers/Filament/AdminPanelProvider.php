@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\Login;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -36,6 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('PagadianCityRide')
             ->login(Login::class)
+            ->profile(EditProfile::class, isSimple: false)
             ->colors([
                 'primary' => Color::hex('#FC5F02'),
             ])
