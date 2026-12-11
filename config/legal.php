@@ -17,6 +17,6 @@ return [
 
     'contact_email' => env('CONTACT_EMAIL'),
 
-    'updated' => 'December 9, 2026',
+    'updated' => 'December 10, 2026',
 
 ];

@@ -139,6 +139,16 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * What this person wrote to the admins about the app.
+     *
+     * @return HasMany<AppFeedback, $this>
+     */
+    public function feedback(): HasMany
+    {
+        return $this->hasMany(AppFeedback::class);
+    }
+
+    /**
      * The admin who blocked this person.
      *
      * @return BelongsTo<User, $this>

@@ -15,8 +15,8 @@
 
     <h2>What is erased</h2>
     <ul>
-        <li><strong>Passengers:</strong> your name, email address, mobile number, profile photo, emergency contacts, trips, chat messages and photos, and your notifications.</li>
-        <li><strong>Drivers:</strong> your name, email address, mobile number, tricycle details, documents (photo, license, plate papers, franchise) and reviews. A trip you drove stays for the passenger, without your details.</li>
+        <li><strong>Passengers:</strong> your name, email address, mobile number, profile photo, emergency contacts, trips, chat messages and photos, feedback, and your notifications.</li>
+        <li><strong>Drivers:</strong> your name, email address, mobile number, tricycle details, documents (photo, license, plate papers, franchise), reviews and feedback. A trip you drove stays for the passenger, without your details.</li>
     </ul>
     <p>This cannot be undone.</p>
 

@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\Driver\TripSummaryController;
 use App\Http\Controllers\Api\V1\Driver\WaitingRideController;
 use App\Http\Controllers\Api\V1\EmergencyAlertController;
 use App\Http\Controllers\Api\V1\EmergencyContactController;
+use App\Http\Controllers\Api\V1\FeedbackController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NearbyDriverController;
 use App\Http\Controllers\Api\V1\PlaceController;
@@ -135,6 +136,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('emergency-contacts', [EmergencyContactController::class, 'store'])->name('emergency-contacts.store');
         Route::delete('emergency-contacts/{contact}', [EmergencyContactController::class, 'destroy'])->whereNumber('contact')->name('emergency-contacts.destroy');
         Route::post('emergency-alert', [EmergencyAlertController::class, 'store'])->middleware('throttle:5,1')->name('emergency-alert.store');
+
+        Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,1,feedback')->name('feedback.store');
 
         Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::delete('devices', [DeviceController::class, 'destroy'])->name('devices.destroy');

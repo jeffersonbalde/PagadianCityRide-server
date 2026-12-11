@@ -13,8 +13,8 @@ class DeleteAccount
     /**
      * Erase a person and what belongs to them: the name and phone number, the emergency contacts,
      * the phones that get notifications, the alerts, the profile photo, the driver application with its photos, the
-     * trips they asked for and the reports they made. A trip they drove stays for the passenger,
-     * without a driver.
+     * trips they asked for, the reports they made and the feedback they sent. A trip they drove stays
+     * for the passenger, without a driver.
      *
      * A person on a trip must finish it first, and an admin account is not deleted here.
      */
