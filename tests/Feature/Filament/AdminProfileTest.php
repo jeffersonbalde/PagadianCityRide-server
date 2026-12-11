@@ -10,14 +10,13 @@ beforeEach(function () {
     Filament::setCurrentPanel('admin');
 });
 
-it('turns the admin account into a username and password, without the email and number', function () {
-    $admin = User::factory()->admin()->create(['email' => 'owner@example.com', 'phone' => '+639171234567']);
-    $admin->createToken('phone');
+it('changes the password and keeps the username', function () {
+    $admin = User::factory()->admin()->create(['email' => 'admin']);
     $this->actingAs($admin);
 
     Livewire::test(EditProfile::class)
         ->fillForm([
-            'email' => 'admin',
+            'email' => 'someone-else',
             'password' => 'tricycle-2026',
             'passwordConfirmation' => 'tricycle-2026',
             'currentPassword' => 'password',
@@ -25,11 +24,7 @@ it('turns the admin account into a username and password, without the email and 
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($admin->refresh())
-        ->email->toBe('admin')
-        ->name->toBe('Admin')
-        ->phone->toBeNull()
-        ->and($admin->tokens()->count())->toBe(0);
+    expect($admin->refresh()->email)->toBe('admin');
 
     auth()->logout();
 
@@ -41,28 +36,45 @@ it('turns the admin account into a username and password, without the email and 
     $this->assertAuthenticatedAs($admin);
 });
 
-it('changes nothing without the current password', function () {
-    $admin = User::factory()->admin()->create(['email' => 'owner@example.com']);
+it('keeps the old password without the right current one', function () {
+    $admin = User::factory()->admin()->create(['email' => 'admin']);
+    $oldHash = $admin->password;
     $this->actingAs($admin);
 
     Livewire::test(EditProfile::class)
-        ->fillForm(['email' => 'admin', 'currentPassword' => 'not-the-password'])
+        ->fillForm([
+            'password' => 'tricycle-2026',
+            'passwordConfirmation' => 'tricycle-2026',
+            'currentPassword' => 'not-the-password',
+        ])
         ->call('save')
         ->assertHasFormErrors(['currentPassword']);
 
-    expect($admin->refresh()->email)->toBe('owner@example.com');
+    expect($admin->refresh()->password)->toBe($oldHash);
 });
 
-it('refuses a username that cannot be used', function (string $username) {
-    User::factory()->admin()->create(['email' => 'taken']);
-    $this->actingAs(User::factory()->admin()->create());
+it('gives the only admin the username "admin" and keeps their password', function () {
+    $admin = User::factory()->admin()->create(['email' => 'owner@example.com', 'phone' => '+639171234567']);
+    $admin->createToken('phone');
+    $passenger = User::factory()->create(['email' => 'rider@example.com']);
+    $oldHash = $admin->password;
 
-    Livewire::test(EditProfile::class)
-        ->fillForm(['email' => $username, 'currentPassword' => 'password'])
-        ->call('save')
-        ->assertHasFormErrors(['email']);
-})->with([
-    'someone else has it' => 'taken',
-    'an email address' => 'owner@example.com',
-    'too short' => 'ab',
-]);
+    (require database_path('migrations/2026_12_11_044731_give_the_admin_account_a_username.php'))->up();
+
+    expect($admin->refresh())
+        ->email->toBe('admin')
+        ->name->toBe('Admin')
+        ->phone->toBeNull()
+        ->password->toBe($oldHash)
+        ->and($admin->tokens()->count())->toBe(0)
+        ->and($passenger->refresh()->email)->toBe('rider@example.com');
+});
+
+it('renames nobody when there is more than one admin', function () {
+    $admins = User::factory()->admin()->count(2)->create();
+
+    (require database_path('migrations/2026_12_11_044731_give_the_admin_account_a_username.php'))->up();
+
+    expect(User::where('email', 'admin')->exists())->toBeFalse()
+        ->and($admins->first()->refresh()->phone)->not->toBeNull();
+});
